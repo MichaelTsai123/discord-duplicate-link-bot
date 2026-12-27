@@ -28,6 +28,7 @@ import { PLATFORMS, classifyPlatform } from './platforms.js';
 import { enabledReactions, mergeSettings, normalizeSettings } from './settings.js';
 import { createStorage } from './storage.js';
 import { createMessageEventHandlers } from './message-events.js';
+import { isMonitoredChannelId, parentIdOf } from './channels.js';
 import { EMBED_COLORS, checkEmbed, configEmbed, duplicateButtons, duplicateEmbed, noticeEmbed, statsEmbed } from './embeds.js';
 import { NICOLE_DIALOGUES, pickDialogue } from './dialogues.js';
 
@@ -58,10 +59,12 @@ function messageUrl(guildId, channelId, messageId) {
   return `https://discord.com/channels/${guildId}/${channelId}/${messageId}`;
 }
 
-function isMonitoredChannel(channelId) {
-  if (config.ignoredChannelIds.has(channelId)) return false;
-  if (config.monitoredChannelIds.has(channelId)) return true;
-  return config.allowAllChannels && config.monitoredChannelIds.size === 0;
+function isMonitoredChannel(channelId, parentId = null) {
+  return isMonitoredChannelId(channelId, parentId, {
+    monitored: config.monitoredChannelIds,
+    ignored: config.ignoredChannelIds,
+    allowAll: config.allowAllChannels
+  });
 }
 
 function isEmbedFixerWebhook(message) {
@@ -74,7 +77,7 @@ function shouldMonitor(message) {
   if (!message.guildId) return false;
   if (message.author?.id === client.user?.id) return false;
   if (config.ignoreBots && message.author?.bot && !isEmbedFixerWebhook(message)) return false;
-  return isMonitoredChannel(message.channelId);
+  return isMonitoredChannel(message.channelId, parentIdOf(message.channel));
 }
 
 const pendingDuplicateMarks = new Map();
@@ -83,12 +86,14 @@ const EMBED_FIXER_MARK_DELAY_MS = 4000;
 const EMBED_FIXER_DELETE_GRACE_MS = 30000;
 const EMBED_FIXER_TRANSFER_WINDOW_MS = 5 * 60 * 1000;
 
-async function effectiveSettings(guildId, channelId) {
-  const [guildSettings, channelSettings] = await Promise.all([
+async function effectiveSettings(guildId, channelId, parentId = null) {
+  const [guildSettings, parentSettings, channelSettings] = await Promise.all([
     storage.getGuildSettings(guildId),
+    parentId ? storage.getChannelSettings(guildId, parentId) : null,
     channelId ? storage.getChannelSettings(guildId, channelId) : null
   ]);
-  return mergeSettings(guildSettings, channelSettings);
+  // Threads inherit the parent channel override; a thread's own override wins.
+  return mergeSettings(mergeSettings(guildSettings, parentSettings), channelSettings);
 }
 
 function linksForMessage(message, settings) {
@@ -210,7 +215,7 @@ async function handleEmbedFixerWebhook(message, settings) {
 
 async function handleMessage(message) {
   if (!shouldMonitor(message)) return;
-  const settings = await effectiveSettings(message.guildId, message.channelId);
+  const settings = await effectiveSettings(message.guildId, message.channelId, parentIdOf(message.channel));
   if (isEmbedFixerWebhook(message)) {
     await handleEmbedFixerWebhook(message, settings);
     return;
@@ -363,10 +368,10 @@ async function replyConfigPanel(interaction, scope, channelId, update = false, n
 const runningBackfills = new Set();
 
 async function backfillChannel(channel, limit, { resume = true, reset = false } = {}) {
-  if (!isMonitoredChannel(channel.id)) {
+  if (!isMonitoredChannel(channel.id, parentIdOf(channel))) {
     throw new Error('這個頻道不在 MONITORED_CHANNEL_IDS 測試頻道清單內，已停止回填。');
   }
-  const settings = await effectiveSettings(channel.guildId, channel.id);
+  const settings = await effectiveSettings(channel.guildId, channel.id, parentIdOf(channel));
   const previous = reset ? null : await storage.getBackfillState(channel.guildId, channel.id);
   let before = resume && previous?.cursorMessageId ? previous.cursorMessageId : undefined;
   let scanned = 0;
@@ -384,14 +389,20 @@ async function backfillChannel(channel, limit, { resume = true, reset = false } 
       break;
     }
     const messages = [...batch.values()];
-    for (const message of messages) {
-      scanned += 1;
-      if (!shouldMonitor(message)) continue;
-      const links = linksForMessage(message, settings);
-      if (!links.length) continue;
-      await recordMessage(message, settings, { isBackfill: true });
-      recordedMessages += 1;
-      indexedLinks += links.length;
+    // JSON storage writes the whole file per change; batch one fetch worth.
+    await storage.beginBatch?.();
+    try {
+      for (const message of messages) {
+        scanned += 1;
+        if (!shouldMonitor(message)) continue;
+        const links = linksForMessage(message, settings);
+        if (!links.length) continue;
+        await recordMessage(message, settings, { isBackfill: true });
+        recordedMessages += 1;
+        indexedLinks += links.length;
+      }
+    } finally {
+      await storage.endBatch?.();
     }
     before = messages.at(-1).id;
     await storage.saveBackfillState(channel.guildId, channel.id, {

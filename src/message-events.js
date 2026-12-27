@@ -10,7 +10,7 @@ export function createMessageEventHandlers({
   async function handleUpdate(oldMessage, newMessage) {
     const message = newMessage.partial ? await newMessage.fetch() : newMessage;
     if (!shouldMonitor(message)) return;
-    const settings = await effectiveSettings(message.guildId, message.channelId);
+    const settings = await effectiveSettings(message.guildId, message.channelId, message.channel?.isThread?.() ? message.channel.parentId : null);
     const enabled = (url, original = url) => settings.platforms.includes(classifyPlatform(original, url));
     const newLinks = linksForMessage(message, settings);
     const newNormalized = new Set(newLinks.map((link) => link.normalizedUrl));

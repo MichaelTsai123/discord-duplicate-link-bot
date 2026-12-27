@@ -14,6 +14,8 @@ class JsonStorage {
     this.channelSettings = {};
     this.backfillStates = {};
     this.writeQueue = Promise.resolve();
+    this.batchDepth = 0;
+    this.batchDirty = false;
   }
 
   async init() {
@@ -30,7 +32,18 @@ class JsonStorage {
     }
   }
 
+  async beginBatch() { this.batchDepth += 1; }
+
+  async endBatch() {
+    this.batchDepth = Math.max(0, this.batchDepth - 1);
+    if (this.batchDepth === 0 && this.batchDirty) {
+      this.batchDirty = false;
+      await this.persist();
+    }
+  }
+
   async persist() {
+    if (this.batchDepth > 0) { this.batchDirty = true; return; }
     const snapshot = JSON.stringify({
       rows: this.rows,
       guildSettings: this.guildSettings,

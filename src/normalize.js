@@ -146,7 +146,7 @@ export function normalizeUrl(raw) {
 
   // YouTube: watch, shorts, live, embed and youtu.be forms are one video.
   if (host === 'youtu.be' || host === 'www.youtu.be') {
-    const id = path.split('/').filter(Boolean)[0];
+    const id = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (id) return `youtube:video:${id}`;
   }
   if (YOUTUBE_HOSTS.has(host)) {
@@ -187,7 +187,7 @@ export function normalizeUrl(raw) {
     const video = path.match(/\/video\/(\d+)/i);
     if (video) return `tiktok:video:${video[1]}`;
     if (/^(vm|vt)\.tiktok\.com$/.test(host)) {
-      const code = path.split('/').filter(Boolean)[0];
+      const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
       if (code) return `tiktok:short:${code}`;
     }
   }
@@ -199,7 +199,7 @@ export function normalizeUrl(raw) {
   }
 
   if (host === 'redd.it' || host === 'www.redd.it') {
-    const code = path.split('/').filter(Boolean)[0];
+    const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `reddit:post:${code.toLowerCase()}`;
   }
 
@@ -221,7 +221,7 @@ export function normalizeUrl(raw) {
     if (opus) return `bilibili:opus:${opus[1]}`;
   }
   if (host === 'b23.tv' || host === 'bili2233.cn') {
-    const code = path.split('/').filter(Boolean)[0];
+    const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `bilibili:short:${code}`;
   }
   if (/(^|\.)threads\.(net|com)$/.test(host)) {
@@ -238,7 +238,7 @@ export function normalizeUrl(raw) {
     if (share) return `facebook:share:${share[1]}`;
   }
   if (host === 'fb.watch') {
-    const code = path.split('/').filter(Boolean)[0];
+    const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `facebook:short:${code}`;
   }
   if (/(^|\.)twitch\.tv$/.test(host)) {
@@ -279,7 +279,7 @@ export function normalizeUrl(raw) {
     if (note) return `xiaohongshu:note:${note[1]}`;
   }
   if (host === 'xhslink.com' || host === 'www.xhslink.com') {
-    const code = path.split('/').filter(Boolean).at(-1);
+    const code = path.split('/').filter(Boolean).at(-1)?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `xiaohongshu:short:${code}`;
   }
   if (/(^|\.)weibo\.(com|cn)$/.test(host)) {
@@ -299,7 +299,7 @@ export function normalizeUrl(raw) {
     if (video) return `niconico:video:${video[1].toLowerCase()}`;
   }
   if (host === 'nico.ms') {
-    const code = path.split('/').filter(Boolean)[0];
+    const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `niconico:video:${code.toLowerCase()}`;
   }
   if (/(^|\.)vimeo\.com$/.test(host)) {
@@ -341,7 +341,7 @@ export function normalizeUrl(raw) {
     if (article) return `hoyolab:${article[1].toLowerCase()}:${article[2]}`;
   }
   if (/(^|\.)hoyo\.link$/.test(host)) {
-    const code = path.split('/').filter(Boolean)[0];
+    const code = path.split('/').filter(Boolean)[0]?.match(/^[A-Za-z0-9_-]+/)?.[0];
     if (code) return `hoyolab:short:${host}/${code}`;
   }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 - 2026-12-27
+
+- Threads under a monitored channel are now monitored too, inheriting the parent channel's settings unless the thread has its own override.
+- Docker image runs as the unprivileged `node` user with a writable `/app/data`.
+- JSON backfill writes are batched per fetched page instead of rewriting the whole file per link.
+- CJK text glued directly after a short link (youtu.be, b23.tv, vm.tiktok.com, ...) no longer corrupts the content ID.
+
 ## 0.7.1 - 2026-12-27
 
 - Edits and deletions of messages sent before a restart are now tracked (changes made while the bot is offline are still missed).

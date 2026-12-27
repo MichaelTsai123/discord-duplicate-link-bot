@@ -4,7 +4,7 @@ Discord 重複連結標記 Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![discord.js](https://img.shields.io/badge/discord.js-14-5865F2?logo=discord&logoColor=white)
-![Version](https://img.shields.io/badge/Version-0.7.1-pink)
+![Version](https://img.shields.io/badge/Version-0.7.2-pink)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 有人在 Discord 貼出以前已經貼過的連結時，妮可會加上 ♻️，並回覆「♻️ 舊情報回收成功！」、第一次貼出的人、時間與原訊息連結。Bot 不刪除、不修改任何使用者訊息。
@@ -43,7 +43,7 @@ Discord 重複連結標記 Bot
 - 資料依 Discord Guild ID 隔離，不跨伺服器查詢。
 - 第一次貼文依原始 Discord 訊息時間判定，不依資料庫寫入時間。
 - 歷史回填遵守平台與頻道設定，具備游標續傳、批次限速、防重複寫入，且不發送歷史重複提醒。
-- 預設只監控 `MONITORED_CHANNEL_IDS` 指定的測試頻道；未設定且 `ALLOW_ALL_CHANNELS=false` 時不自動監控。
+- 預設只監控 `MONITORED_CHANNEL_IDS` 指定的測試頻道；未設定且 `ALLOW_ALL_CHANNELS=false` 時不自動監控。指定頻道底下的討論串會一併監控，並繼承該頻道的設定（討論串本身有覆寫時以覆寫為準）。
 - Health Check `/health` 同時檢查 Discord 連線與資料庫。
 
 ## 支援平台
