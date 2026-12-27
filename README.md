@@ -9,9 +9,27 @@ Discord 重複連結標記 Bot
 
 有人在 Discord 貼出以前已經貼過的連結時，妮可會加上 ♻️，並回覆「♻️ 舊情報回收成功！」、第一次貼出的人、時間與原訊息連結。Bot 不刪除、不修改任何使用者訊息。
 
-預設人格是《絕區零》妮可風格的「妮可・舊情報回收屋」，也可切換符玄、銀狼、芙寧娜或中性模式。這是非官方粉絲專案，與 HoYoverse／米哈遊無關；本倉庫不附角色圖片；MIT License 適用於程式碼，角色名稱與圖片權利仍屬各自權利人。
+預設人格是《絕區零》妮可風格的「妮可・舊情報回收屋」，也可切換符玄、銀狼、芙寧娜或中性模式。這是非官方粉絲專案，與 HoYoverse／米哈遊無關；本倉庫不附角色頭像素材，下方截圖為實際使用畫面，個人資訊已遮蔽；MIT License 適用於程式碼，角色名稱與圖片權利仍屬各自權利人。
 
 完整逐步設定請看 [docs/SETUP.zh-TW.md](docs/SETUP.zh-TW.md)（SOP v1.1）。
+
+## 實際畫面
+
+有人重貼以前貼過的連結時，妮可會加上 ♻️ 反應並回覆第一次貼出的時間與原訊息連結：
+
+![重複連結回收成功](docs/assets/duplicate-link.png)
+
+`/link-config` 用 Select Menu 多選要啟用的平台分類，也能開關回收反應與妮可特色反應：
+
+![link-config 平台與反應設定](docs/assets/link-config.png)
+
+`/link-check` 查詢某個連結是否已經貼過，並顯示首次提供者與累計收錄次數：
+
+![link-check 找到情報紀錄](docs/assets/link-check.png)
+
+`/link-stats` 查看目前伺服器累計收錄的不同連結數與總次數：
+
+![link-stats 情報帳本統計](docs/assets/link-stats.png)
 
 ## 功能
 
@@ -68,7 +86,7 @@ Discord 重複連結標記 Bot
 
 ## 預設頭像
 
-本倉庫不附角色圖片；建立自己的 Discord Application 時，請自行準備 Bot 頭像。
+本倉庫不附角色頭像素材；建立自己的 Discord Application 時，請自行準備 Bot 頭像。
 
 ## 指令
 
@@ -110,7 +128,7 @@ Bot 權限只需要 View Channel、Read Message History、Send Messages、Embed 
 PERSONA=nicole
 ```
 
-可用值：`nicole`（預設）、`fu-xuan`、`silver-wolf`、`furina`、`neutral`。Discord 顯示名稱與頭像要在 Developer Portal 設定，程式不會自動更改。公開倉庫不附官方角色圖片。
+可用值：`nicole`（預設）、`fu-xuan`、`silver-wolf`、`furina`、`neutral`。Discord 顯示名稱與頭像要在 Developer Portal 設定，程式不會自動更改。公開倉庫不附角色頭像素材。
 
 ## 設定
 
