@@ -25,7 +25,7 @@ function cleanUrlCandidate(raw) {
   value = value.replace(/^<+/, '').replace(/>+$/, '');
   while (/[.,;:!?。！？；：、]$/.test(value)) value = value.slice(0, -1);
   // Remove a closing bracket only when it is not balanced inside the URL.
-  const pairs = { ')': '(', ']': '[', '}': '{' };
+  const pairs = { ')': '(', ']': '[', '}': '{', '）': '（' };
   while (pairs[value.at(-1)]) {
     const close = value.at(-1);
     const open = pairs[close];
@@ -37,12 +37,24 @@ function cleanUrlCandidate(raw) {
   return value;
 }
 
+// Remove Discord formatting markers that close around a URL. A trailing "_"
+// can be part of a real ID, so it is only removed when the same run opened it.
+function stripMarkdown(match, before) {
+  let value = match.replace(/(\*+|~~)([.,;:!?]*)$/, '$2');
+  const opener = before.match(/_+$/)?.[0];
+  if (opener && value.endsWith(opener)) value = value.slice(0, -opener.length);
+  return value;
+}
+
 export function extractUrls(text = '') {
-  const matches = text.match(/https?:\/\/[^\s<>"'。！？；：、【】《》]+/gi) ?? [];
+  const matches = text.match(/https?:\/\/(?:(?!\|\|)[^\s<>"'`，。！？；：、【】《》「」『』])+/gi) ?? [];
   const seen = new Set();
   const urls = [];
+  let from = 0;
   for (const match of matches) {
-    const cleaned = cleanUrlCandidate(match);
+    const start = text.indexOf(match, from);
+    from = start + match.length;
+    const cleaned = cleanUrlCandidate(stripMarkdown(match, text.slice(0, start)));
     if (!cleaned || seen.has(cleaned)) continue;
     seen.add(cleaned);
     urls.push(cleaned);
@@ -240,7 +252,7 @@ export function normalizeUrl(raw) {
     if (app) return `steam:app:${app[1]}`;
   }
   if (host === 'github.com' || host === 'www.github.com') {
-    const repo = path.match(/^\/([^/]+)\/([^/]+)(?:\/(issues|pull)\/(\d+))?/i);
+    const repo = path.match(/^\/([^/]+)\/([^/]+)(?:\/(issues|pull)\/(\d+)(?:\/.*)?)?$/i);
     if (repo) return repo[3]
       ? `github:${repo[3].toLowerCase()}:${repo[1].toLowerCase()}/${repo[2].toLowerCase()}/${repo[4]}`
       : `github:repo:${repo[1].toLowerCase()}/${repo[2].toLowerCase()}`;
@@ -338,7 +350,8 @@ export function normalizeUrl(raw) {
   url.port = '';
   url.username = '';
   url.password = '';
-  url.hash = '';
+  // Hash-routed sites use the fragment as the page identity; plain anchors do not.
+  if (!/^#!?\//.test(url.hash) && !url.hash.startsWith('#!')) url.hash = '';
   url.pathname = path;
   removeTrackingParams(url);
   sortSearchParams(url);

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.1 - 2026-12-27
+
+- Edits and deletions of messages sent before a restart are now tracked (changes made while the bot is offline are still missed).
+- Discord markdown and CJK punctuation are no longer captured as part of URLs.
+- GitHub sub-pages and hash-routed URLs are no longer treated as duplicates of each other. Records saved under the old keys are not migrated.
+- Reaction settings accept only emoji; backfill cannot run twice at once and stops before the reply expires.
+- A failed JSON write no longer blocks later writes.
+- Optional `DATABASE_SSL_VERIFY=true` enables Postgres certificate verification.
+
 ## 0.7.0 - 2026-12-26
 
 - Embed Fixer 完整兼容：辨識 seriaati/embed-fixer 全部修復網域並映射回原平台內容 ID，原始連結與修復後連結判為同一份情報。

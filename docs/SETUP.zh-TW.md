@@ -1,6 +1,6 @@
 # 妮可・舊情報回收屋安裝教學
 
-適用版本：Bot v0.7.0  
+適用版本：Bot v0.7.1  
 架構：Discord Bot＋Altare Always Free＋PostgreSQL＋GitHub  
 最後審查：2026-12-26
 

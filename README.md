@@ -4,7 +4,7 @@ Discord 重複連結標記 Bot
 
 ![Node.js](https://img.shields.io/badge/Node.js-20%2B-339933?logo=node.js&logoColor=white)
 ![discord.js](https://img.shields.io/badge/discord.js-14-5865F2?logo=discord&logoColor=white)
-![Version](https://img.shields.io/badge/Version-0.7.0-pink)
+![Version](https://img.shields.io/badge/Version-0.7.1-pink)
 ![License](https://img.shields.io/badge/License-MIT-blue)
 
 有人在 Discord 貼出以前已經貼過的連結時，妮可會加上 ♻️，並回覆「♻️ 舊情報回收成功！」、第一次貼出的人、時間與原訊息連結。Bot 不刪除、不修改任何使用者訊息。
@@ -137,6 +137,7 @@ PERSONA=nicole
 | `DISCORD_TOKEN` | 無 | Discord Bot Token，必填 |
 | `PERSONA` | `nicole` | 人格 |
 | `DATABASE_URL` | 無 | Postgres 連線字串；有值時優先使用 |
+| `DATABASE_SSL_VERIFY` | `false` | 設 `true` 時驗證 Postgres 憑證（需受信任 CA；Altare 自簽憑證請保持關閉） |
 | `DATA_FILE` | `./data/links.json` | 沒有 Postgres 時的 JSON 檔案 |
 | `MONITORED_CHANNEL_IDS` | 範例值 | 只監控這些頻道，逗號分隔；部署前改成測試頻道 ID |
 | `ALLOW_ALL_CHANNELS` | `false` | 是否在未指定頻道時監控所有可讀頻道 |

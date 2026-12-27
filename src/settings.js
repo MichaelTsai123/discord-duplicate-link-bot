@@ -13,8 +13,7 @@ function cleanReaction(value, fallback) {
   if (!text || text.length > 64) return fallback;
   // Accept one Unicode emoji sequence or one Discord custom emoji token.
   if (/^<a?:[A-Za-z0-9_]{2,32}:\d{17,20}>$/.test(text)) return text;
-  if (/\s/.test(text)) return fallback;
-  return text;
+  return /^(?:\p{RGI_Emoji}|\p{Extended_Pictographic})$/v.test(text) ? text : fallback;
 }
 
 export function normalizeSettings(input = {}, base = DEFAULT_SETTINGS) {

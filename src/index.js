@@ -10,6 +10,7 @@ import {
   Events,
   GatewayIntentBits,
   ModalBuilder,
+  Partials,
   PermissionFlagsBits,
   REST,
   Routes,
@@ -26,6 +27,7 @@ import { getPersona } from './personas.js';
 import { PLATFORMS, classifyPlatform } from './platforms.js';
 import { enabledReactions, mergeSettings, normalizeSettings } from './settings.js';
 import { createStorage } from './storage.js';
+import { createMessageEventHandlers } from './message-events.js';
 import { EMBED_COLORS, checkEmbed, configEmbed, duplicateButtons, duplicateEmbed, noticeEmbed, statsEmbed } from './embeds.js';
 import { NICOLE_DIALOGUES, pickDialogue } from './dialogues.js';
 
@@ -44,7 +46,9 @@ const client = new Client({
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildMessageReactions
-  ]
+  ],
+  // Needed to receive edits/deletes of messages sent before the last restart.
+  partials: [Partials.Message]
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -356,6 +360,8 @@ async function replyConfigPanel(interaction, scope, channelId, update = false, n
   else await interaction.reply(payload);
 }
 
+const runningBackfills = new Set();
+
 async function backfillChannel(channel, limit, { resume = true, reset = false } = {}) {
   if (!isMonitoredChannel(channel.id)) {
     throw new Error('這個頻道不在 MONITORED_CHANNEL_IDS 測試頻道清單內，已停止回填。');
@@ -368,7 +374,10 @@ async function backfillChannel(channel, limit, { resume = true, reset = false } 
   let indexedLinks = 0;
   let completed = false;
 
-  while (scanned < limit) {
+  // Interaction replies expire after 15 minutes; stop early and resume later.
+  const deadline = Date.now() + 13 * 60 * 1000;
+
+  while (scanned < limit && Date.now() < deadline) {
     const batch = await channel.messages.fetch({ limit: Math.min(100, limit - scanned), before });
     if (!batch.size) {
       completed = true;
@@ -431,54 +440,17 @@ client.on(Events.MessageCreate, (message) => {
   handleMessage(message).catch((error) => console.error('messageCreate failed', error));
 });
 
-client.on(Events.MessageUpdate, async (oldMessage, newMessage) => {
-  try {
-    const message = newMessage.partial ? await newMessage.fetch() : newMessage;
-    if (!shouldMonitor(message)) return;
-    if (isEmbedFixerWebhook(message)) {
-      const before = new Set(normalizedLinksFromText(oldMessage.content || '').map((link) => link.normalizedUrl));
-      const after = new Set(normalizedLinksFromText(message.content || '').map((link) => link.normalizedUrl));
-      if (before.size === after.size && [...before].every((url) => after.has(url))) return;
-    }
-    const settings = await effectiveSettings(message.guildId, message.channelId);
-    const oldLinks = new Set(normalizedLinksFromText(oldMessage.content || '').map((link) => link.normalizedUrl));
-    const newLinks = linksForMessage(message, settings);
-    const newNormalized = new Set(newLinks.map((link) => link.normalizedUrl));
-    const added = new Set([...newNormalized].filter((url) => !oldLinks.has(url)));
-
-    // Only rebuild records for currently enabled platforms. Closing a
-    // platform must not erase its retained history during an unrelated edit.
-    const rebuildUrls = [...new Set([...oldLinks, ...newNormalized])]
-      .filter((normalizedUrl) => {
-        const original = newLinks.find((link) => link.normalizedUrl === normalizedUrl)?.originalUrl ?? normalizedUrl;
-        return settings.platforms.includes(classifyPlatform(original, normalizedUrl));
-      });
-    await storage.removeMessageLinks(message.guildId, message.id, rebuildUrls);
-    const duplicates = await recordMessage(message, settings)
-      .then((all) => all.filter((duplicate) => added.has(duplicate.normalizedUrl)));
-    await markDuplicates(message, duplicates, settings);
-  } catch (error) {
-    console.error('messageUpdate failed', error);
-  }
+const { handleUpdate, handleDelete } = createMessageEventHandlers({
+  storage, shouldMonitor, isEmbedFixerWebhook, effectiveSettings, linksForMessage,
+  recordMessage, markDuplicates, pendingDuplicateMarks, pendingMessageDeletes,
+  deleteGraceMs: EMBED_FIXER_DELETE_GRACE_MS
 });
 
-client.on(Events.MessageDelete, async (message) => {
-  if (!message.guildId) return;
-  const pendingMark = pendingDuplicateMarks.get(message.id);
-  if (pendingMark) {
-    clearTimeout(pendingMark);
-    pendingDuplicateMarks.delete(message.id);
-  }
-  // Embed Fixer deletes the original before its webhook copy arrives.
-  // Keep the occurrence briefly so the webhook handler can transfer it;
-  // ordinary deletions are still removed after the grace period.
-  const timer = setTimeout(() => {
-    pendingMessageDeletes.delete(message.id);
-    storage.removeMessageOccurrences(message.guildId, message.id)
-      .catch((error) => console.error('messageDelete failed', error));
-  }, EMBED_FIXER_DELETE_GRACE_MS);
-  pendingMessageDeletes.set(message.id, timer);
+client.on(Events.MessageUpdate, (oldMessage, newMessage) => {
+  handleUpdate(oldMessage, newMessage).catch((error) => console.error('messageUpdate failed', error));
 });
+client.on(Events.MessageDelete, handleDelete);
+client.on(Events.MessageBulkDelete, (messages) => messages.forEach(handleDelete));
 
 function hasManageGuild(interaction) {
   return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild);
@@ -638,10 +610,21 @@ client.on(Events.InteractionCreate, async (interaction) => {
         interaction.options.getInteger('limit') || config.backfillMaxMessages,
         config.backfillMaxMessages
       );
-      const result = await backfillChannel(interaction.channel, limit, {
-        resume: interaction.options.getBoolean('resume') ?? true,
-        reset: interaction.options.getBoolean('reset') ?? false
-      });
+      const { channelId } = interaction;
+      if (runningBackfills.has(channelId)) {
+        await interaction.editReply('這個頻道已經在回填中，請等它完成。');
+        return;
+      }
+      runningBackfills.add(channelId);
+      let result;
+      try {
+        result = await backfillChannel(interaction.channel, limit, {
+          resume: interaction.options.getBoolean('resume') ?? true,
+          reset: interaction.options.getBoolean('reset') ?? false
+        });
+      } finally {
+        runningBackfills.delete(channelId);
+      }
       await interaction.editReply(
         `${persona.reaction} ${persona.backfillDone} 本次掃描 ${result.scanned} 則訊息，${result.recordedMessages} 則含有已啟用平台連結，共處理 ${result.indexedLinks} 個連結。${result.completed ? '已到頻道最舊訊息。' : '游標已保存，可再次執行續傳。'}`
       );

@@ -37,7 +37,8 @@ class JsonStorage {
       channelSettings: this.channelSettings,
       backfillStates: this.backfillStates
     }, null, 2);
-    this.writeQueue = this.writeQueue.then(async () => {
+    // A failed write must not poison every later write.
+    this.writeQueue = this.writeQueue.catch(() => {}).then(async () => {
       const temp = `${this.file}.tmp`;
       await fs.writeFile(temp, snapshot, 'utf8');
       await fs.rename(temp, this.file);
@@ -80,6 +81,10 @@ class JsonStorage {
     this.rows.push(row);
     await this.persist();
     return true;
+  }
+
+  async getMessageLinks(guildId, messageId) {
+    return this.rows.filter((row) => row.guildId === guildId && row.messageId === messageId);
   }
 
   async removeMessageOccurrences(guildId, messageId) {
@@ -148,7 +153,7 @@ class JsonStorage {
 }
 
 
-export function buildPostgresConfig(connectionString) {
+export function buildPostgresConfig(connectionString, { verifyCertificate = false } = {}) {
   const url = new URL(connectionString);
   const sslMode = url.searchParams.get('sslmode');
   // Altare provides sslmode=require with a self-signed certificate chain.
@@ -159,14 +164,14 @@ export function buildPostgresConfig(connectionString) {
   url.searchParams.delete('uselibpqcompat');
   return {
     connectionString: url.toString(),
-    ssl: sslMode === 'disable' ? false : { rejectUnauthorized: false },
+    ssl: sslMode === 'disable' ? false : { rejectUnauthorized: verifyCertificate },
     max: 5
   };
 }
 
 class PostgresStorage {
-  constructor(connectionString) {
-    this.pool = new pg.Pool(buildPostgresConfig(connectionString));
+  constructor(connectionString, options) {
+    this.pool = new pg.Pool(buildPostgresConfig(connectionString, options));
   }
 
   async init() {
@@ -274,6 +279,14 @@ class PostgresStorage {
     return result.rowCount > 0;
   }
 
+  async getMessageLinks(guildId, messageId) {
+    const { rows } = await this.pool.query(
+      'SELECT * FROM link_occurrences WHERE guild_id = $1 AND message_id = $2',
+      [guildId, messageId]
+    );
+    return rows.map((row) => this.mapRow(row));
+  }
+
   async removeMessageOccurrences(guildId, messageId) {
     const result = await this.pool.query(
       'DELETE FROM link_occurrences WHERE guild_id = $1 AND message_id = $2',
@@ -365,6 +378,8 @@ class PostgresStorage {
 }
 
 export function createStorage(env = process.env) {
-  if (env.DATABASE_URL) return new PostgresStorage(env.DATABASE_URL);
+  if (env.DATABASE_URL) return new PostgresStorage(env.DATABASE_URL, {
+    verifyCertificate: env.DATABASE_SSL_VERIFY === 'true'
+  });
   return new JsonStorage(env.DATA_FILE || './data/links.json');
 }
