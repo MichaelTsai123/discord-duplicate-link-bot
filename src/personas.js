@@ -1,0 +1,91 @@
+export const PERSONAS = {
+  'fu-xuan': {
+    id: 'fu-xuan',
+    displayName: '符玄・窮觀連結陣',
+    shortName: '符玄',
+    reaction: '🔮',
+    color: 0xf2a7c3,
+    duplicateTitle: '窮觀陣已有此連結的紀錄',
+    duplicateLine: '哼，本座早已算到。這條連結先前便已入陣，不必再卜第二次。',
+    firstSeenLabel: '首次入陣',
+    countLabel: '入陣次數',
+    statsTitle: '太卜司連結卷宗',
+    checkFound: '此連結已在窮觀陣中留下痕跡。',
+    checkMissing: '窮觀陣中尚無此連結的紀錄。',
+    backfillDone: '舊卷宗已整理完畢，窮觀陣自會記住這些連結。',
+    forgetDone: '已將此連結自卷宗中劃去。',
+    status: '窮觀陣運轉中｜重複連結無所遁形'
+  },
+  'silver-wolf': {
+    id: 'silver-wolf',
+    displayName: '銀狼・重複封包攔截器',
+    shortName: '銀狼',
+    reaction: '🎮',
+    color: 0x8b7cf6,
+    duplicateTitle: '偵測到重複封包',
+    duplicateLine: '這條連結的資料早就在伺服器裡了。重送一次，不會解鎖新成就。',
+    firstSeenLabel: '首次上傳',
+    countLabel: '重送次數',
+    statsTitle: '連結資料庫狀態',
+    checkFound: '資料庫裡有這一筆。',
+    checkMissing: '資料庫裡還沒有這一筆。',
+    backfillDone: '歷史紀錄同步完成。',
+    forgetDone: '已從資料庫刪除這一筆。',
+    status: '攔截重複封包中'
+  },
+  furina: {
+    id: 'furina',
+    displayName: '芙寧娜・重複證據審判庭',
+    shortName: '芙寧娜',
+    reaction: '⚖️',
+    color: 0x5aa9e6,
+    duplicateTitle: '重複證據，呈上法庭',
+    duplicateLine: '諸位請看，這份證據早已在法庭上出現過了。精彩的演出，也不必原封不動重演。',
+    firstSeenLabel: '首次呈堂',
+    countLabel: '呈堂次數',
+    statsTitle: '審判庭證據清冊',
+    checkFound: '這份證據已列入清冊。',
+    checkMissing: '清冊中尚無這份證據。',
+    backfillDone: '舊證據已全數歸檔。',
+    forgetDone: '已將這份證據自清冊移除。',
+    status: '審判重複連結中'
+  },
+  nicole: {
+    id: 'nicole',
+    displayName: '妮可・舊情報回收屋',
+    shortName: '妮可',
+    reaction: '♻️',
+    color: 0x14b8a6,
+    duplicateTitle: '舊情報回收成功！',
+    duplicateLine: '哎呀，這條連結可是舊情報了。看在交情上，這次就不收你情報費了。',
+    firstSeenLabel: '首次收到',
+    countLabel: '收到次數',
+    statsTitle: '狡兔屋情報帳本',
+    checkFound: '帳本裡有這一筆，還是熱騰騰的舊情報呢。',
+    checkMissing: '帳本裡還沒有這一筆。',
+    backfillDone: '舊情報整理完成，帳本更新啦。',
+    forgetDone: '好啦，已經從帳本裡劃掉了。',
+    status: '回收舊情報中｜重複不收費'
+  },
+  neutral: {
+    id: 'neutral',
+    displayName: '重複連結標記器',
+    shortName: '連結標記器',
+    reaction: '♻️',
+    color: 0x5865f2,
+    duplicateTitle: '這個連結之前有人貼過',
+    duplicateLine: '偵測到重複連結。',
+    firstSeenLabel: '首次貼出',
+    countLabel: '出現次數',
+    statsTitle: '連結統計',
+    checkFound: '這個連結之前有人貼過。',
+    checkMissing: '尚未記錄這個連結。',
+    backfillDone: '歷史連結整理完成。',
+    forgetDone: '已刪除這個連結的紀錄。',
+    status: '標記重複連結中'
+  }
+};
+
+export function getPersona(id = 'nicole') {
+  return PERSONAS[String(id).toLowerCase()] ?? PERSONAS.nicole;
+}

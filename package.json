@@ -1,0 +1,27 @@
+{
+  "dependencies": {
+    "discord.js": "^14.29.0",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  },
+  "description": "A Discord bot that marks links that have been posted before and links back to the first occurrence.",
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "discord",
+    "discord-bot",
+    "duplicate-link",
+    "altare"
+  ],
+  "license": "MIT",
+  "main": "src/index.js",
+  "name": "discord-duplicate-link-bot",
+  "scripts": {
+    "check": "node --check src/index.js && node --check src/config.js && node --check src/normalize.js && node --check src/personas.js && node --check src/platforms.js && node --check src/settings.js && node --check src/storage.js && node --check src/embeds.js && node --check src/dialogues.js && node --check src/embed-fixer.js",
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "type": "module",
+  "version": "0.7.0"
+}
