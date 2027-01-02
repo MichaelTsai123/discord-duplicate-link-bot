@@ -15,21 +15,24 @@ Discord 重複連結標記 Bot
 
 ## 實際畫面
 
-有人重貼以前貼過的連結時，妮可會加上 ♻️ 反應並回覆第一次貼出的時間與原訊息連結：
-
-![重複連結回收成功](docs/assets/duplicate-link.png)
-
-`/link-config` 用 Select Menu 多選要啟用的平台分類，也能開關回收反應與妮可特色反應：
-
-![link-config 平台與反應設定](docs/assets/link-config.png)
-
-`/link-check` 查詢某個連結是否已經貼過，並顯示首次提供者與累計收錄次數：
-
-![link-check 找到情報紀錄](docs/assets/link-check.png)
-
-`/link-stats` 查看目前伺服器累計收錄的不同連結數與總次數：
-
-![link-stats 情報帳本統計](docs/assets/link-stats.png)
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%"><img src="docs/assets/duplicate-link.png" width="420" alt="重複連結回收成功"></td>
+    <td align="center" valign="top" width="50%"><img src="docs/assets/link-config.png" width="420" alt="link-config 平台與反應設定"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>重複連結回收：加上 ♻️ 反應並回覆第一次貼出的時間與原訊息連結</sub></td>
+    <td align="center"><sub><code>/link-config</code>：多選啟用平台分類，開關回收反應與特色反應</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%"><img src="docs/assets/link-check.png" width="420" alt="link-check 找到情報紀錄"></td>
+    <td align="center" valign="top" width="50%"><img src="docs/assets/link-stats.png" width="420" alt="link-stats 情報帳本統計"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><code>/link-check</code>：查詢連結是否貼過，顯示首次提供者與累計次數</sub></td>
+    <td align="center"><sub><code>/link-stats</code>：伺服器累計收錄的不同連結數與總次數</sub></td>
+  </tr>
+</table>
 
 ## 功能
 
